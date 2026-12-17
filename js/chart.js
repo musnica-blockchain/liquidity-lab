@@ -15,9 +15,10 @@ export function createChart(canvas) {
 
   function size() {
     const r = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    w = Math.max(200, r.width);
-    h = Math.max(140, r.height);
+    const zoom = canvas.offsetWidth ? r.width / canvas.offsetWidth : 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1) * zoom;
+    w = Math.max(200, r.width / zoom);
+    h = Math.max(140, r.height / zoom);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
