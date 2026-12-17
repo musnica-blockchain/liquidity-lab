@@ -1,0 +1,15 @@
+{
+  "name": "liquidity-lab",
+  "version": "1.0.0",
+  "description": "A 60-second browser game about selling a coin without crashing its price.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liquidity Lab: can you get your $40,000 out?</title>
+<meta name="description" content="A 60-second game about selling a coin without crashing its price. Real pool maths, made-up coins, nothing leaves your device.">
+<meta name="theme-color" content="#E7EEEA">
+<meta property="og:title" content="Liquidity Lab">
+<meta property="og:description" content="Your wallet says $40,000. Can you actually get it out in 60 seconds?">
+<meta property="og:image" content="https://liquidity-lab-game.vercel.app/img/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the game</a>
+<header class="bar">
+  <button class="brand" type="button" data-go="home" aria-label="Liquidity Lab home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 3h10v2h-2v8.2l8.1 12.6A3 3 0 0 1 24.6 30H7.4a3 3 0 0 1-2.5-4.2L13 13.2V5h-2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.2 22h15.6l2 3.2a1.4 1.4 0 0 1-1.2 2.1H7.4a1.4 1.4 0 0 1-1.2-2.1z" fill="var(--coin)"/></svg>
+    <span>Liquidity Lab</span>
+  </button>
+  <div class="bar-game" hidden>
+    <span class="bar-level" id="barLevel"></span>
+    <span class="clock" id="clock" role="timer" aria-live="off">1:00</span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="screen home" id="home" aria-labelledby="homeTitle">
+    <div class="hero">
+      <div class="hero-copy">
+        <h1 id="homeTitle">Your wallet says $40,000. Can you get it out?</h1>
+        <p class="lede">A 60-second game about selling a coin without crashing its price. Every sale pours coins into a real trading pool, and the pool pays you back less and less.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" type="button" id="playFirst">Play</button>
+          <a class="btn btn-quiet" href="#how">How the pool works</a>
+        </div>
+      </div>
+      <div class="hero-pool" id="heroPool" aria-hidden="true"></div>
+    </div>
+
+    <div class="levels" aria-labelledby="levelsTitle">
+      <h2 id="levelsTitle">Pick a market</h2>
+      <ol class="level-list" id="levelList"></ol>
+    </div>
+
+    <div class="how" id="how">
+      <h2>What is going on under the hood</h2>
+      <div class="how-grid">
+        <div>
+          <h3>The pool</h3>
+          <p>A trading pool holds two tanks: coins and dollars. The price is simply dollars divided by coins. When you sell, your coins go into the coin tank and dollars come out of the other. The more you pour in at once, the less each coin gets you.</p>
+          <p class="formula">coins × dollars stays the same</p>
+        </div>
+        <div>
+          <h3>Other traders</h3>
+          <p>After a sale, buyers slowly come back and lift the price. But they notice a big seller, so they pay a little less each time. On smaller coins, a sharp drop scares other holders into selling too.</p>
+        </div>
+        <div>
+          <h3>Bots</h3>
+          <p>On a memecoin, a bot watches for your sale, sells right before you and buys back right after. It takes as much as your max slippage allows. A tight limit protects you, but sometimes the sale gets cancelled.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen brief" id="brief" hidden aria-labelledby="briefTitle">
+    <div class="brief-card">
+      <p class="brief-step" id="briefStep"></p>
+      <h2 id="briefTitle"></h2>
+      <p class="brief-text" id="briefText"></p>
+      <dl class="brief-facts" id="briefFacts"></dl>
+      <p class="brief-new" id="briefNew"></p>
+      <p class="brief-goal" id="briefGoal"></p>
+      <div class="brief-actions">
+        <button class="btn btn-primary" type="button" id="startBtn">Start the clock</button>
+        <button class="btn btn-quiet" type="button" data-go="home">Back</button>
+      </div>
+      <p class="keys">Keys: 1 to 4 pick an amount, Space sells.</p>
+    </div>
+  </section>
+
+  <section class="screen play" id="play" hidden aria-label="Game">
+    <div class="play-grid">
+      <div class="play-pool" id="playPool" aria-hidden="true"></div>
+      <div class="play-chart">
+        <div class="chart-head">
+          <span class="label">Price</span>
+          <strong class="num" id="priceNow">$0</strong>
+          <span class="delta num" id="priceDelta">0%</span>
+          <span class="label">since the start</span>
+        </div>
+        <canvas id="chart" role="img" aria-label="Price chart for this round"></canvas>
+        <ul class="feed" id="feed" aria-live="polite" aria-relevant="additions"></ul>
+      </div>
+      <div class="play-side">
+        <div class="holding">
+          <span class="label">Your bag</span>
+          <strong class="num big" id="bagNow">0</strong>
+          <span class="sub num" id="bagWorth">wallet shows $0</span>
+        </div>
+        <div class="holding cash">
+          <span class="label">Cash you got</span>
+          <strong class="num big" id="cashNow">$0</strong>
+          <div class="goal-track" aria-hidden="true"><span id="goalFill"></span><i id="goalMark"></i></div>
+          <span class="sub num" id="goalNote">goal $0</span>
+        </div>
+        <div class="trade">
+          <div class="amount" role="radiogroup" aria-label="How much of what is left to sell" id="amountGroup">
+            <button type="button" role="radio" data-share="0.1" aria-checked="false"><kbd>1</kbd>10%</button>
+            <button type="button" role="radio" data-share="0.25" aria-checked="true"><kbd>2</kbd>25%</button>
+            <button type="button" role="radio" data-share="0.5" aria-checked="false"><kbd>3</kbd>50%</button>
+            <button type="button" role="radio" data-share="1" aria-checked="false"><kbd>4</kbd>All</button>
+          </div>
+          <p class="amount-note">of what is left</p>
+          <div class="slip" id="slipBox" hidden>
+            <span class="label" id="slipLabel">Max slippage</span>
+            <div class="slip-opts" role="radiogroup" aria-labelledby="slipLabel" id="slipGroup"></div>
+          </div>
+          <p class="quote" id="quote" aria-live="off"></p>
+          <button class="btn btn-sell" type="button" id="sellBtn">Sell</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen result" id="result" hidden aria-labelledby="resultTitle">
+    <div class="result-top">
+      <p class="result-kicker" id="resultKicker"></p>
+      <h2 id="resultTitle"></h2>
+      <p class="result-sub" id="resultSub"></p>
+    </div>
+    <div class="result-grid">
+      <div class="result-block">
+        <h3>Where the $40,000 went</h3>
+        <div class="split" id="split" aria-hidden="true"></div>
+        <ul class="split-legend" id="splitLegend"></ul>
+      </div>
+      <div class="result-block">
+        <h3>Same market, other sellers</h3>
+        <ul class="versus" id="versus"></ul>
+      </div>
+      <div class="result-block wide">
+        <h3>What happened</h3>
+        <ul class="lessons" id="lessons"></ul>
+        <canvas id="resultChart" role="img" aria-label="Your round, replayed"></canvas>
+      </div>
+      <details class="result-block wide maths" id="maths">
+        <summary>Show the maths for your biggest sale</summary>
+        <div id="mathsBody"></div>
+      </details>
+    </div>
+    <div class="result-actions">
+      <button class="btn btn-primary" type="button" id="againBtn">Same market again</button>
+      <button class="btn" type="button" id="nextBtn">Next market</button>
+      <button class="btn btn-quiet" type="button" id="newBtn">New random market</button>
+      <button class="btn btn-quiet" type="button" id="copyBtn">Copy my result</button>
+    </div>
+    <p class="copied" id="copied" role="status"></p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>A game with made-up coins. It is not advice and no real money is involved. No accounts, no cookies, nothing leaves your device.</p>
+  <p><a href="https://github.com/musnica-blockchain/liquidity-lab">Source code</a></p>
+</footer>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
